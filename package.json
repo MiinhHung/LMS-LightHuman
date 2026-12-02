@@ -1,0 +1,45 @@
+{
+  "name": "lms-light-human",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "preinstall": "node scripts/require-npm.js",
+    "postinstall": "prisma generate --schema=prisma/schema.prisma",
+    "dev": "concurrently -k -n shared,api,web -c gray,blue,green \"npm run dev -w @lms/shared\" \"npm run dev -w @lms/api\" \"npm run dev -w @lms/web\"",
+    "dev:api": "npm run dev -w @lms/api",
+    "dev:web": "npm run dev -w @lms/web",
+    "build": "npm run build -w @lms/shared && npm run build -w @lms/api && npm run build -w @lms/web",
+    "test": "npm run test -w @lms/api",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma",
+    "prisma:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
+    "prisma:seed": "tsx prisma/seed.ts",
+    "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"apps/api/test/**/*.ts\" \"packages/shared/src/**/*.ts\" \"prisma/**/*.ts\" \"scripts/**/*.js\"",
+    "format:check": "prettier --check \"apps/*/src/**/*.{ts,tsx,css}\" \"apps/api/test/**/*.ts\" \"packages/shared/src/**/*.ts\" \"prisma/**/*.ts\" \"scripts/**/*.js\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "concurrently": "^9.1.0",
+    "prettier": "^3.3.3",
+    "prisma": "6.19.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true
+  }
+}

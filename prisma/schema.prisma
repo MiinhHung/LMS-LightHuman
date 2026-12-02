@@ -1,0 +1,722 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum RoleCode {
+  ADMIN
+  HR_ADMIN
+  MENTOR
+  LEARNER
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  PROBATION
+  INTERN
+  INACTIVE
+}
+
+enum ProgramType {
+  ONBOARDING
+  KNOWLEDGE
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AssignmentType {
+  MANDATORY
+  OPTIONAL
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+enum LessonType {
+  VIDEO
+  PDF
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  ESSAY
+}
+
+enum ShowAnswerPolicy {
+  AFTER_SUBMIT
+  AFTER_MAX_ATTEMPTS
+  NEVER
+}
+
+enum QuizAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  PENDING_REVIEW
+  GRADED
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  PASSED
+  NEEDS_REVISION
+}
+
+enum SessionFormat {
+  ONLINE
+  OFFLINE
+}
+
+enum TrainingSessionStatus {
+  DRAFT
+  OPEN
+  FULL
+  COMPLETED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  REJECTED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum NotificationType {
+  COURSE_ASSIGNED
+  DEADLINE_UPCOMING
+  DEADLINE_OVERDUE
+  QUIZ_RESULT
+  ASSIGNMENT_REVIEWED
+  SESSION_OPENED
+  SESSION_REGISTERED
+  SESSION_UPDATED
+  SESSION_CANCELLED
+  SYSTEM
+}
+
+// ============================================================
+// AUTH, RBAC & ORGANIZATION
+// ============================================================
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  avatarUrl    String?
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  roles                  UserRole[]
+  profile                EmployeeProfile?
+  managedEmployees       EmployeeProfile[]       @relation("ManagerRelation")
+  assignedCourses        CourseAssignment[]      @relation("LearnerAssignments")
+  createdAssignments     CourseAssignment[]      @relation("AssignedByRelation")
+  uploadedAssets         MediaAsset[]
+  lessonProgresses       LessonProgress[]
+  quizAttempts           QuizAttempt[]           @relation("LearnerQuizAttempts")
+  gradedAttempts         QuizAttempt[]           @relation("GraderQuizAttempts")
+  submissions            AssignmentSubmission[]
+  mentorReviews          MentorReview[]
+  ledTrainingSessions    TrainingSession[]       @relation("TrainerSessions")
+  trainingRegistrations  TrainingRegistration[]  @relation("LearnerRegistrations")
+  approvedRegistrations  TrainingRegistration[]  @relation("ApproverRegistrations")
+  attendances            Attendance[]            @relation("LearnerAttendances")
+  recordedAttendances    Attendance[]            @relation("RecorderAttendances")
+  notifications          Notification[]
+  activityLogs           ActivityLog[]
+  kpiEvaluations         KpiEvaluation[]         @relation("LearnerKpiEvaluations")
+  evaluatedKpis          KpiEvaluation[]         @relation("EvaluatorKpiEvaluations")
+
+  @@index([email])
+  @@index([isActive])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        RoleCode         @unique
+  name        String
+  description String?
+  createdAt   DateTime         @default(now())
+
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  module      String
+  description String?
+
+  roles       RolePermission[]
+}
+
+model UserRole {
+  id         String   @id @default(cuid())
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  id           String @id @default(cuid())
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model Department {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  description String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  employees   EmployeeProfile[]
+}
+
+model EmployeeProfile {
+  id               String           @id @default(cuid())
+  userId           String           @unique
+  employeeCode     String?          @unique
+  departmentId     String?
+  jobTitle         String?
+  managerId        String?
+  hireDate         DateTime?
+  employmentStatus EmploymentStatus @default(ACTIVE)
+  phone            String?
+  notes            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  manager    User?       @relation("ManagerRelation", fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([employmentStatus])
+}
+
+// ============================================================
+// LEARNING PROGRAMS, COURSES, MODULES & LESSONS
+// ============================================================
+
+model LearningProgram {
+  id          String      @id @default(cuid())
+  title       String
+  slug        String      @unique
+  description String?
+  type        ProgramType @default(KNOWLEDGE)
+  isPublished Boolean     @default(false)
+  isArchived  Boolean     @default(false)
+  sortOrder   Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  courses     Course[]
+  quizzes     Quiz[]
+
+  @@index([type, isPublished, isArchived])
+}
+
+model Course {
+  id               String       @id @default(cuid())
+  programId        String
+  title            String
+  slug             String       @unique
+  description      String?
+  objectives       String?
+  targetAudience   String?
+  thumbnailUrl     String?
+  category         String?
+  estimatedMinutes Int          @default(60)
+  isMandatory      Boolean      @default(true)
+  status           CourseStatus @default(DRAFT)
+  version          Int          @default(1)
+  sortOrder        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  program     LearningProgram    @relation(fields: [programId], references: [id], onDelete: Restrict)
+  modules     Module[]
+  assignments CourseAssignment[]
+  kpiTemplates KpiTemplate[]
+
+  @@index([programId, status])
+  @@index([category])
+}
+
+model CourseAssignment {
+  id             String         @id @default(cuid())
+  courseId       String
+  userId         String
+  assignedById   String?
+  assignmentType AssignmentType @default(MANDATORY)
+  startDate      DateTime       @default(now())
+  deadline       DateTime?
+  status         ProgressStatus @default(NOT_STARTED)
+  progressPct    Float          @default(0)
+  completedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  course     Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user       User   @relation("LearnerAssignments", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy User?  @relation("AssignedByRelation", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([courseId, userId])
+  @@index([userId, status])
+  @@index([courseId, status])
+  @@index([deadline])
+}
+
+model Module {
+  id                       String   @id @default(cuid())
+  courseId                 String
+  title                    String
+  description              String?
+  objectives               String?
+  orderIndex               Int      @default(0)
+  isMandatory              Boolean  @default(true)
+  requireLessonsBeforeQuiz Boolean  @default(true)
+  unlockNextOnPass         Boolean  @default(false)
+  isArchived               Boolean  @default(false)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+  quizzes     Quiz[]
+  assignments Assignment[]
+
+  @@index([courseId, orderIndex])
+}
+
+model MediaAsset {
+  id              String   @id @default(cuid())
+  originalName    String
+  storageBucket   String
+  storagePath     String
+  mimeType        String
+  sizeBytes       Int
+  durationSeconds Int?
+  uploadedById    String?
+  createdAt       DateTime @default(now())
+
+  uploadedBy          User?                  @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  lessons             Lesson[]               @relation("LessonPrimaryMedia")
+  attachmentLessons   Lesson[]               @relation("LessonAttachmentMedia")
+  submissions         AssignmentSubmission[]
+  preSessionAssets    TrainingSession[]      @relation("PreMaterialAsset")
+  postSessionAssets   TrainingSession[]      @relation("PostMaterialAsset")
+
+  @@index([storagePath])
+}
+
+model Lesson {
+  id                String     @id @default(cuid())
+  moduleId          String
+  title             String
+  description       String?
+  type              LessonType
+  mediaAssetId      String?
+  attachmentAssetId String?
+  externalVideoUrl  String?
+  estimatedMinutes  Int        @default(15)
+  orderIndex        Int        @default(0)
+  isMandatory       Boolean    @default(true)
+  isPublished       Boolean    @default(true)
+  allowDownload     Boolean    @default(false)
+  isArchived        Boolean    @default(false)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  module          Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  mediaAsset      MediaAsset?      @relation("LessonPrimaryMedia", fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  attachmentAsset MediaAsset?      @relation("LessonAttachmentMedia", fields: [attachmentAssetId], references: [id], onDelete: SetNull)
+  progresses      LessonProgress[]
+
+  @@index([moduleId, orderIndex])
+}
+
+model LessonProgress {
+  id                  String         @id @default(cuid())
+  userId              String
+  lessonId            String
+  status              ProgressStatus @default(NOT_STARTED)
+  watchedSeconds      Int            @default(0)
+  watchedPercent      Float          @default(0)
+  lastPositionSeconds Int            @default(0)
+  pdfOpenedAt         DateTime?
+  confirmedCompleted  Boolean        @default(false)
+  startedAt           DateTime?
+  completedAt         DateTime?
+  updatedAt           DateTime       @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+  @@index([lessonId])
+}
+
+// ============================================================
+// QUIZZES, QUESTIONS & ATTEMPTS
+// ============================================================
+
+model Quiz {
+  id               String           @id @default(cuid())
+  moduleId         String?
+  programId        String?
+  title            String
+  description      String?
+  passingScore     Float            @default(80)
+  timeLimitMinutes Int?
+  maxAttempts      Int              @default(3)
+  shuffleQuestions Boolean          @default(false)
+  shuffleOptions   Boolean          @default(false)
+  showAnswerPolicy ShowAnswerPolicy @default(AFTER_SUBMIT)
+  isMandatory      Boolean          @default(true)
+  isPublished      Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  module    Module?          @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  program   LearningProgram? @relation(fields: [programId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  QuizAttempt[]
+
+  @@index([moduleId])
+  @@index([programId])
+}
+
+model Question {
+  id          String       @id @default(cuid())
+  quizId      String?
+  category    String?
+  type        QuestionType
+  content     String
+  explanation String?
+  points      Float        @default(1)
+  orderIndex  Int          @default(0)
+  isBankItem  Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  quiz    Quiz?          @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options AnswerOption[]
+  answers QuizAnswer[]
+
+  @@index([quizId, orderIndex])
+  @@index([isBankItem, category])
+}
+
+model AnswerOption {
+  id         String  @id @default(cuid())
+  questionId String
+  content    String
+  isCorrect  Boolean @default(false)
+  orderIndex Int     @default(0)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model QuizAttempt {
+  id                   String            @id @default(cuid())
+  quizId               String
+  userId               String
+  attemptNumber        Int
+  status               QuizAttemptStatus @default(IN_PROGRESS)
+  score                Float?
+  maxScore             Float             @default(0)
+  percentage           Float?
+  passed               Boolean?
+  startedAt            DateTime          @default(now())
+  submittedAt          DateTime?
+  gradedAt             DateTime?
+  gradedById           String?
+  extraAttemptsGranted Int               @default(0)
+  questionOrderJson    Json?
+
+  quiz     Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user     User         @relation("LearnerQuizAttempts", fields: [userId], references: [id], onDelete: Cascade)
+  gradedBy User?        @relation("GraderQuizAttempts", fields: [gradedById], references: [id], onDelete: SetNull)
+  answers  QuizAnswer[]
+
+  @@unique([quizId, userId, attemptNumber])
+  @@index([userId, quizId])
+  @@index([status])
+}
+
+model QuizAnswer {
+  id                String   @id @default(cuid())
+  attemptId         String
+  questionId        String
+  selectedOptionIds String[]
+  essayText         String?
+  isCorrect         Boolean?
+  pointsAwarded     Float?
+  graderComment     String?
+
+  attempt  QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+}
+
+// ============================================================
+// ASSIGNMENTS, MENTOR REVIEW & HEADHUNTER KPI
+// ============================================================
+
+model Assignment {
+  id                 String   @id @default(cuid())
+  moduleId           String
+  title              String
+  instructions       String
+  evaluationCriteria String?
+  dueDate            DateTime?
+  maxScore           Float    @default(100)
+  isMandatory        Boolean  @default(false)
+  allowedFileTypes   String[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  module      Module                 @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  submissions AssignmentSubmission[]
+
+  @@index([moduleId])
+}
+
+model AssignmentSubmission {
+  id            String           @id @default(cuid())
+  assignmentId  String
+  userId        String
+  attemptNumber Int              @default(1)
+  notes         String?
+  externalLink  String?
+  mediaAssetId  String?
+  status        SubmissionStatus @default(SUBMITTED)
+  submittedAt   DateTime         @default(now())
+
+  assignment Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset?   @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  review     MentorReview?
+
+  @@unique([assignmentId, userId, attemptNumber])
+  @@index([userId, assignmentId])
+  @@index([status])
+}
+
+model MentorReview {
+  id           String           @id @default(cuid())
+  submissionId String           @unique
+  reviewerId   String
+  score        Float?
+  comment      String?
+  decision     SubmissionStatus
+  reviewedAt   DateTime         @default(now())
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User                 @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+}
+
+model KpiTemplate {
+  id          String   @id @default(cuid())
+  courseId    String
+  stageName   String
+  metricName  String
+  description String?
+  targetValue String?
+  unit        String?
+  sortOrder   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  course      Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  evaluations KpiEvaluation[]
+
+  @@index([courseId, sortOrder])
+}
+
+model KpiEvaluation {
+  id          String   @id @default(cuid())
+  templateId  String
+  userId      String
+  evaluatorId String?
+  actualValue String?
+  isAchieved  Boolean?
+  note        String?
+  evaluatedAt DateTime @default(now())
+
+  template  KpiTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  user      User        @relation("LearnerKpiEvaluations", fields: [userId], references: [id], onDelete: Cascade)
+  evaluator User?       @relation("EvaluatorKpiEvaluations", fields: [evaluatorId], references: [id], onDelete: SetNull)
+
+  @@unique([templateId, userId])
+  @@index([userId])
+}
+
+// ============================================================
+// TRAINING SESSIONS & ATTENDANCE
+// ============================================================
+
+model TrainingSession {
+  id                   String                @id @default(cuid())
+  title                String
+  topic                String
+  description          String?
+  objectives           String?
+  targetAudience       String?
+  trainerId            String?
+  sessionDate          DateTime
+  startTime            String
+  endTime              String
+  format               SessionFormat         @default(OFFLINE)
+  locationOrLink       String?
+  capacity             Int                   @default(30)
+  requireApproval      Boolean               @default(false)
+  registrationDeadline DateTime?
+  status               TrainingSessionStatus @default(DRAFT)
+  preMaterialAssetId   String?
+  postMaterialAssetId  String?
+  postVideoUrl         String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  trainer           User?                  @relation("TrainerSessions", fields: [trainerId], references: [id], onDelete: SetNull)
+  preMaterialAsset  MediaAsset?            @relation("PreMaterialAsset", fields: [preMaterialAssetId], references: [id], onDelete: SetNull)
+  postMaterialAsset MediaAsset?            @relation("PostMaterialAsset", fields: [postMaterialAssetId], references: [id], onDelete: SetNull)
+  registrations     TrainingRegistration[]
+  attendances       Attendance[]
+
+  @@index([sessionDate, status])
+  @@index([trainerId])
+}
+
+model TrainingRegistration {
+  id           String             @id @default(cuid())
+  sessionId    String
+  userId       String
+  status       RegistrationStatus @default(CONFIRMED)
+  registeredAt DateTime           @default(now())
+  approvedById String?
+  approvedAt   DateTime?
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  session    TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user       User            @relation("LearnerRegistrations", fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy User?           @relation("ApproverRegistrations", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, userId])
+  @@index([userId, status])
+  @@index([sessionId, status])
+}
+
+model Attendance {
+  id           String           @id @default(cuid())
+  sessionId    String
+  userId       String
+  status       AttendanceStatus
+  note         String?
+  recordedById String?
+  recordedAt   DateTime         @default(now())
+
+  session    TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user       User            @relation("LearnerAttendances", fields: [userId], references: [id], onDelete: Cascade)
+  recordedBy User?           @relation("RecorderAttendances", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+}
+
+// ============================================================
+// NOTIFICATIONS, AUDIT LOGS & SYSTEM SETTINGS
+// ============================================================
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  linkUrl   String?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}
+
+model SystemSetting {
+  key         String   @id
+  value       String
+  description String?
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}

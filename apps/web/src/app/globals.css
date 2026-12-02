@@ -1,0 +1,570 @@
+@import 'tailwindcss';
+
+/*
+ * Light Human — design tokens.
+ * Values come from the company website's own stylesheet (website-lighthuman.vercel.app):
+ * navy 950/900/800/600, gold #f2cf63, amber #dca54b / #b88436, cream #fbf3d8,
+ * paper #f7f5ef, ink #101a33, muted #4c5672, mist #e7ebf3; type is Archivo
+ * (set wide, font-stretch ~112%) with JetBrains Mono for figures and small labels.
+ * Gold marks progress, the active state and the brand mark; everything else is navy on paper.
+ */
+@theme {
+  --font-sans: var(--font-archivo), 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-archivo), 'Segoe UI', system-ui, sans-serif;
+  --font-mono: var(--font-jbmono), ui-monospace, 'Cascadia Mono', monospace;
+
+  /* navy */
+  --color-navy-deep: #0a1430;
+  --color-ink: #0d1a3d;
+  --color-navy: #14285a;
+  --color-navy-soft: #1f3576;
+
+  /* gold / amber */
+  --color-gold: #f2cf63;
+  --color-gold-bright: #f7dd8f;
+  --color-amber: #dca54b;
+  --color-amber-deep: #b88436;
+  --color-gold-deep: #8c6414; /* gold for small text on light backgrounds (AA) */
+  --color-gold-soft: #fbf3d8; /* brand cream */
+
+  /* neutrals */
+  --color-paper: #f7f5ef;
+  --color-wash: #fbfaf6;
+  --color-subtle: #e7ebf3; /* brand mist */
+  --color-line: #dddcd8;
+  --color-line-strong: #c6c8cd;
+  --color-body: #101a33;
+  --color-muted: #4c5672;
+  --color-muted-on-dark: #a9b3cc;
+
+  /* status */
+  --color-success: #1f7a52;
+  --color-success-soft: #e3f2ea;
+  --color-success-line: #b9dcc8;
+  --color-danger: #b3342b;
+  --color-danger-soft: #fbe9e7;
+  --color-danger-line: #f1c3be;
+  --color-warn: #8a5d00;
+  --color-warn-soft: #fbf0d4;
+  --color-info: #1f3576;
+  --color-info-soft: #e7ebf3;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink);
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber-deep);
+    outline-offset: 2px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not(
+      [type='range']
+    ),
+  select,
+  textarea {
+    border-radius: 10px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--color-navy);
+    box-shadow: 0 0 0 3px rgba(20, 40, 90, 0.14);
+    outline: none;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'] {
+    accent-color: var(--color-navy);
+  }
+}
+
+@layer components {
+  /*
+   * Display type: Archivo set wide and heavy, as on lighthuman's site.
+   * (Class name kept from the previous design so every page picks it up.)
+   */
+  .font-serif-editorial,
+  .type-display {
+    font-family: var(--font-display);
+    font-stretch: 112%;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+  }
+
+  .type-figure {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* A panel is a white sheet on paper; only interactive panels lift on hover */
+  .card-editorial {
+    background-color: #ffffff;
+    border: 1px solid var(--color-line);
+    border-radius: 16px;
+    transition:
+      border-color 220ms var(--ease-out-quint),
+      box-shadow 220ms var(--ease-out-quint),
+      transform 220ms var(--ease-out-quint);
+  }
+
+  a.card-editorial:hover,
+  button.card-editorial:hover {
+    border-color: var(--color-line-strong);
+    box-shadow: 0 18px 32px -22px rgba(13, 26, 61, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: var(--color-ink);
+    color: #ffffff;
+    border-radius: 999px;
+    font-weight: 600;
+    transition:
+      background-color 180ms var(--ease-out-quint),
+      transform 120ms var(--ease-out-quint);
+  }
+
+  /* a thin band of gold light sweeps across on hover */
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgba(242, 207, 99, 0.35) 50%,
+      transparent 70%
+    );
+    transform: translateX(-120%);
+    transition: transform 600ms var(--ease-out-quint);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-navy);
+  }
+
+  .btn-primary:hover:not(:disabled)::after {
+    transform: translateX(120%);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background-color: #ffffff;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    font-weight: 500;
+    transition:
+      background-color 160ms var(--ease-out-quint),
+      border-color 160ms var(--ease-out-quint);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-wash);
+    border-color: var(--color-navy);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Progress: gold fill on a mist rail */
+  .progress-rail {
+    height: 6px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: var(--color-subtle);
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      var(--color-amber) 0%,
+      var(--color-gold) 100%
+    );
+    transform-origin: left center;
+    animation: fill-grow 900ms var(--ease-out-quint) both;
+    transition: width 700ms var(--ease-out-quint);
+  }
+
+  .animate-editorial-enter {
+    animation: rise-in 560ms var(--ease-out-quint) both;
+  }
+
+  /* Route change: the main column eases in */
+  /*
+   * `backwards`, not `both`: a transform left on <main> after the animation would make it the
+   * containing block for position:fixed modals/drawers inside pages.
+   */
+  .page-enter {
+    animation: rise-in 380ms var(--ease-out-quint) backwards;
+  }
+
+  /* Staggered entrance; set --i on each child (0, 1, 2…) */
+  .stagger > * {
+    animation: rise-in 620ms var(--ease-out-quint) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+  }
+
+  /* Scroll reveal, toggled by <Reveal>; hidden state only applies once JS marks it */
+  .reveal[data-revealed='false'] {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .reveal {
+    transition:
+      opacity 700ms var(--ease-out-quint),
+      transform 700ms var(--ease-out-quint);
+  }
+
+  /* The gold journey line draws itself from left to right */
+  .line-draw {
+    transform-origin: left center;
+    animation: line-draw 900ms var(--ease-in-out-cubic) both;
+    animation-delay: calc(var(--i, 0) * 140ms + 350ms);
+  }
+
+  .pulse-gold {
+    animation: pulse-gold 2.4s var(--ease-in-out-cubic) infinite;
+  }
+
+  /* ---------- The book (loader) ---------- */
+  .book {
+    --book-w: 96px;
+    --book-h: 128px;
+    position: relative;
+    width: calc(var(--book-w) * 2);
+    height: var(--book-h);
+    perspective: 1400px;
+  }
+  .book--sm {
+    --book-w: 44px;
+    --book-h: 58px;
+  }
+  .book__back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--book-w);
+    height: var(--book-h);
+    border-radius: 8px 2px 2px 8px;
+    background: var(--color-navy);
+    box-shadow: inset -4px 0 0 rgba(0, 0, 0, 0.18);
+  }
+  .book__back--right {
+    left: var(--book-w);
+    border-radius: 2px 8px 8px 2px;
+    box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.18);
+  }
+  .book__leaf {
+    position: absolute;
+    left: var(--book-w);
+    top: 3px;
+    width: calc(var(--book-w) - 4px);
+    height: calc(var(--book-h) - 6px);
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    border-radius: 1px 6px 6px 1px;
+    background: repeating-linear-gradient(
+        180deg,
+        transparent 0 11px,
+        rgba(140, 100, 20, 0.16) 11px 12px
+      ),
+      linear-gradient(90deg, #efe4bf 0%, #fbf3d8 18%, #fffaf0 100%);
+    background-clip: content-box;
+    padding: 14% 12%;
+    box-shadow: 1px 0 0 rgba(140, 100, 20, 0.25);
+  }
+  .book__leaf::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #efe4bf 0%, #fbf3d8 20%, #fffaf0 100%);
+    z-index: -1;
+  }
+  .book__cover {
+    position: absolute;
+    z-index: 20;
+    left: var(--book-w);
+    top: 0;
+    width: var(--book-w);
+    height: var(--book-h);
+    transform-origin: left center;
+    transform-style: preserve-3d;
+  }
+  .book__cover-face,
+  .book__cover-inside {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px 8px 8px 2px;
+    backface-visibility: hidden;
+  }
+  .book__cover-face {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.08),
+        transparent 40%
+      ),
+      var(--color-ink);
+    box-shadow:
+      inset 0 0 0 2px var(--color-amber),
+      inset 6px 0 0 rgba(0, 0, 0, 0.25);
+  }
+  .book__cover-face img {
+    width: 62%;
+    height: auto;
+  }
+  .book__cover-inside {
+    transform: rotateY(180deg);
+    background: var(--color-navy);
+    border-radius: 8px 2px 2px 8px;
+  }
+  .book__glow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 180%;
+    height: 180%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(
+      closest-side,
+      rgba(242, 207, 99, 0.45),
+      transparent 70%
+    );
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* one-shot: the cover opens, leaves turn, then everything closes again */
+  .book--intro .book__cover {
+    animation: cover-open-close 1.75s var(--ease-in-out-cubic) both;
+  }
+  .book--intro .book__leaf {
+    animation: leaf-turn 1.05s var(--ease-in-out-cubic) both;
+    animation-delay: calc(0.28s + var(--leaf) * 0.08s);
+  }
+  .book--intro .book__glow {
+    animation: glow 1.75s ease-out both;
+  }
+
+  /* looping: leaves keep turning while something loads */
+  .book--loop .book__cover {
+    transform: rotateY(-178deg);
+    z-index: 0;
+  }
+  .book--loop .book__leaf {
+    animation: leaf-loop 2.4s var(--ease-in-out-cubic) infinite;
+    animation-delay: calc(var(--leaf) * 0.22s);
+  }
+
+  .intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(
+        ellipse at 50% 40%,
+        rgba(31, 53, 118, 0.55),
+        transparent 60%
+      ),
+      var(--color-navy-deep);
+    transition:
+      opacity 420ms var(--ease-out-quint),
+      visibility 420ms;
+    cursor: pointer;
+  }
+  .intro-overlay.is-leaving {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fill-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes line-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pulse-gold {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 207, 99, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(242, 207, 99, 0);
+  }
+}
+
+/* z-index steps so the opened cover lies under the turned leaves, then on top again when shut */
+@keyframes cover-open-close {
+  0% {
+    transform: rotateY(0deg);
+    z-index: 20;
+  }
+  14% {
+    z-index: 20;
+  }
+  15% {
+    z-index: 0;
+  }
+  28% {
+    transform: rotateY(-178deg);
+  }
+  78% {
+    transform: rotateY(-178deg);
+  }
+  90% {
+    z-index: 0;
+  }
+  91% {
+    z-index: 20;
+  }
+  100% {
+    transform: rotateY(0deg);
+    z-index: 20;
+  }
+}
+
+@keyframes leaf-turn {
+  0% {
+    transform: rotateY(0deg);
+  }
+  42% {
+    transform: rotateY(-176deg);
+  }
+  62% {
+    transform: rotateY(-176deg);
+  }
+  100% {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes leaf-loop {
+  0%,
+  8% {
+    transform: rotateY(0deg);
+  }
+  45%,
+  55% {
+    transform: rotateY(-176deg);
+  }
+  92%,
+  100% {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes glow {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-editorial-enter,
+  .page-enter,
+  .stagger > *,
+  .line-draw,
+  .pulse-gold,
+  .progress-fill,
+  .book__cover,
+  .book__leaf,
+  .book__glow {
+    animation: none !important;
+  }
+  .reveal[data-revealed='false'] {
+    opacity: 1;
+    transform: none;
+  }
+  .card-editorial,
+  .btn-primary,
+  .btn-primary::after,
+  .btn-secondary,
+  .reveal {
+    transition: none;
+  }
+}
