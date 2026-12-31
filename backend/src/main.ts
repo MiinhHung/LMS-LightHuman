@@ -17,11 +17,18 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api');
-  const corsOrigins = (
-    process.env.CORS_ORIGIN || 'http://localhost:3000'
-  ).split(',');
+  const defaultCorsOrigins =
+    process.env.NODE_ENV === 'production'
+      ? ['https://lms-light-human.vercel.app']
+      : ['http://localhost:3000', 'https://lms-light-human.vercel.app'];
+  const corsOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const allowedOrigins =
+    corsOrigins.length > 0 ? corsOrigins : defaultCorsOrigins;
   app.enableCors({
-    origin: corsOrigins,
+    origin: allowedOrigins,
     credentials: true,
   });
   // After CORS, which answers the browser's preflight requests itself
@@ -51,10 +58,16 @@ async function bootstrap() {
   const doc = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, doc);
 
-  const port = Number(process.env.API_PORT) || 4000;
+  const port = Number(process.env.PORT || process.env.API_PORT) || 4000;
   await app.listen(port);
-  const baseUrl = `http://localhost:${port}`;
-  const frontendUrl = corsOrigins[0].trim();
+  const baseUrl = (
+    process.env.API_PUBLIC_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    (process.env.NODE_ENV === 'production'
+      ? 'https://lms-lighthuman-api.onrender.com'
+      : `http://localhost:${port}`)
+  ).replace(/\/api\/?$|\/+$/, '');
+  const frontendUrl = allowedOrigins[0];
   console.log(
     [
       '',

@@ -1,4 +1,9 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === 'production'
+    ? 'https://lms-lighthuman-api.onrender.com/api'
+    : 'http://localhost:4000/api')
+).replace(/\/+$/, '');
 
 const ACCESS_TOKEN_KEY = 'lh_lms_access_token';
 const REFRESH_TOKEN_KEY = 'lh_lms_refresh_token';

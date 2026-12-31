@@ -228,9 +228,14 @@ export class MediaService {
     // Local signed token fallback for development without Supabase keys
     const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
     const sig = this.signLocalToken(asset.id, exp);
-    const apiBase =
+    const apiBase = (
       process.env.API_PUBLIC_URL ||
-      `http://localhost:${process.env.API_PORT || 4000}/api`;
+      (process.env.RENDER_EXTERNAL_URL
+        ? `${process.env.RENDER_EXTERNAL_URL}/api`
+        : process.env.NODE_ENV === 'production'
+          ? 'https://lms-lighthuman-api.onrender.com/api'
+          : `http://localhost:${process.env.PORT || process.env.API_PORT || 4000}/api`)
+    ).replace(/\/+$/, '');
     return {
       url: `${apiBase}/media/${asset.id}/stream?exp=${exp}&sig=${sig}`,
       asset,
