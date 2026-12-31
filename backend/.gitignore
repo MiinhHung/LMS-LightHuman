@@ -1,0 +1,32 @@
+# Dependencies & build output
+/node_modules
+/dist
+/build
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Local media storage fallback
+/storage
+/uploads
+
+# Logs & OS
+logs
+*.log
+npm-debug.log*
+.DS_Store
+
+# Tests
+/coverage
+/.nyc_output
+
+# IDEs
+/.idea
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json

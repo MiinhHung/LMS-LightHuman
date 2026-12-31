@@ -5,13 +5,13 @@ build/
 .env
 .env.local
 .env.*.local
-apps/*/.env
-apps/*/.env.local
 storage/
+uploads/
 *.log
 .DS_Store
 .playwright-mcp/
+.remember/
+.backups/
 *.tsbuildinfo
 next-env.d.ts.bak
-apps/api/uploads/
 coverage/

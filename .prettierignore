@@ -1,7 +1,0 @@
-node_modules
-dist
-.next
-coverage
-package-lock.json
-*.md
-apps/web/public

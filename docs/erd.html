@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERD Light Human LMS</title>
+<meta name="claude:search" content="Sơ đồ quan hệ thực thể (ERD) của cơ sở dữ liệu Light Human LMS, dựng từ Prisma schema. Người xem kéo thả bảng, lọc theo nhóm, tìm cột, bấm vào bảng để xem cột, khóa ngoại, hành vi onDelete và ghi chú điều chỉnh. Giao diện dạng bảng trắng có lưới chấm, thẻ bảng màu navy và vàng, giống dbdiagram hay một trình xem schema cơ sở dữ liệu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f5ef,#0a1430);--dot:light-dark(#dcd8cb,#1d2b57);
+--card:light-dark(#ffffff,#111f47);--ink:light-dark(#0d1a3d,#e9ecf5);--mut:light-dark(#4c5672,#a9b3cc);
+--line:light-dark(#dddcd8,#26386b);--edge:light-dark(#8a93a8,#6f7ea8);--hi:light-dark(#b88436,#f2cf63);
+--hiSoft:light-dark(#fbf3d8,#2a2a3a);--pnl:light-dark(#fbfaf6,#0e1a3c);
+--d1:light-dark(#14285a,#3a5bb5);--d2:#dca54b;--d3:light-dark(#1d6f80,#2f93a8);--d4:light-dark(#5b4a9e,#7d6cc4);--d5:light-dark(#4c5672,#66708c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.top{padding:14px max(16px,2vw) 10px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end}
+.top h1{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.05;font-weight:800;font-stretch:112%}
+.top p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.tools input[type=search]{height:40px;width:220px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{height:38px;padding:0 12px;border:0;background:none;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;height:40px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--hi)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.chip{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 8px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13.5px}
+.chip i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+.chip[aria-pressed=false]{opacity:.45}
+.chip[aria-pressed=false] i{background:none;border:2px solid var(--c)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+.vp{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:var(--bg)}
+.vp.pan{cursor:grabbing}
+.world{position:absolute;left:0;top:0;width:3400px;height:2600px;transform-origin:0 0;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:22px 22px}
+#edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#edges path,#edges line{fill:none;stroke:var(--edge);stroke-width:1.4}
+#edges .opt path.l{stroke-dasharray:5 4}
+#edges .hi path,#edges .hi line{stroke:var(--hi);stroke-width:2.4}
+#edges .dim{opacity:.12}
+#edges text{font:600 12px "JetBrains Mono",monospace;fill:var(--hi);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.t{position:absolute;width:250px;background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 0 var(--line),0 8px 20px -14px #0d1a3d66;cursor:pointer;user-select:none;transition:opacity .15s}
+.t h4{margin:0;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px 8px 0 0;background:var(--c);color:#fff;font-size:14px;font-weight:700;letter-spacing:.01em}
+.t[data-d=cur] h4{color:#0d1a3d}
+.t h4 small{margin-left:auto;font-weight:500;opacity:.8;font-size:12px}
+.t h4 b{width:8px;height:8px;border-radius:50%;background:var(--gold,#f2cf63);box-shadow:0 0 0 2px #0d1a3d55}
+.t ul{list-style:none;margin:0;padding:0 0 6px}
+.t li{height:22px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12.5px;white-space:nowrap}
+.t li span{overflow:hidden;text-overflow:ellipsis}
+.t li em{margin-left:auto;font:12px "JetBrains Mono",monospace;font-style:normal;color:var(--mut);overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.t li.fk em{color:var(--d3)}
+.k{flex:none;width:24px;font:700 10px "JetBrains Mono",monospace;color:var(--mut)}
+.pk .k{color:var(--hi)}.fk .k{color:var(--d3)}
+.t li.hit{background:var(--hiSoft)}
+.t.sel{border-color:var(--hi);box-shadow:0 0 0 3px var(--hi)}
+.t.rel{border-color:var(--hi)}
+.t.dim{opacity:.28}
+.t.off{display:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+.zoom button,.btn{height:40px;min-width:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:14px}
+.zoom button:hover,.btn:hover,.seg button:hover,.chip:hover{border-color:var(--hi)}
+.hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:calc(100% - 230px)}
+aside{border-left:1px solid var(--line);background:var(--pnl);overflow:auto;padding:18px 20px 28px}
+aside h2{margin:0;font-size:26px;line-height:1.1;font-weight:800;font-stretch:112%;overflow-wrap:anywhere}
+aside h3{margin:22px 0 8px;font-size:14px;font-weight:700}
+aside p{margin:6px 0}
+.dom{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.dom i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:5px 6px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;overflow-wrap:anywhere}
+td.ty{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.tag{display:inline-block;font:600 10.5px "JetBrains Mono",monospace;padding:1px 5px;border-radius:4px;border:1px solid var(--line);margin:0 3px 2px 0;color:var(--mut)}
+.tag.pk{color:var(--hi);border-color:var(--hi)}.tag.fk{color:var(--d3);border-color:var(--d3)}
+.rl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.go{border:0;background:none;padding:0;color:var(--d3);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:24px}
+.od{margin-left:auto;font:600 11px "JetBrains Mono",monospace;padding:2px 6px;border-radius:4px;background:var(--line)}
+.od.Restrict{background:#b3342b;color:#fff}.od.Cascade{background:var(--hiSoft);color:var(--ink)}
+.ev{font:12px "JetBrains Mono",monospace;color:var(--mut);overflow-wrap:anywhere}
+textarea{width:100%;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ok{font-size:13px;color:var(--mut)}
+.leg{display:grid;grid-template-columns:44px 1fr;gap:6px 10px;align-items:center;font-size:13.5px}
+.leg svg{width:44px;height:16px;overflow:visible}
+.leg path,.leg line{fill:none;stroke:var(--edge);stroke-width:1.5}
+ol.issues{padding-left:18px;margin:0}ol.issues li{margin:0 0 8px}
+#copyBox{width:100%;min-height:140px;margin-top:8px;display:none;font:12px "JetBrains Mono",monospace}
+@media(max-width:900px){
+ body{height:auto;display:block}
+ main{display:block}
+ .vp{height:72vh;min-height:440px;border-bottom:1px solid var(--line)}
+ aside{border-left:0}
+ .tools{margin-left:0}.tools input[type=search]{width:100%;flex:1 1 180px}
+ .hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){.t{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div>
+  <h1>ERD Light Human LMS</h1>
+  <p>31 bảng, 49 khóa ngoại, 16 enum, đọc từ <code>backend/prisma/schema.prisma</code> ngày 15/12/2026</p>
+ </div>
+ <div class="tools">
+  <input type="search" id="q" placeholder="Tìm bảng hoặc cột…" aria-label="Tìm bảng hoặc cột">
+  <div class="seg" role="group" aria-label="Số cột hiển thị">
+   <button id="mFull" aria-pressed="true">Đầy đủ</button>
+   <button id="mKey" aria-pressed="false">Chỉ khóa</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="showUser"> Hiện quan hệ tới User</label>
+ </div>
+ <nav class="chips" id="chips" aria-label="Lọc theo nhóm"></nav>
+</header>
+<main>
+ <div class="vp" id="vp">
+  <div class="world" id="world"><svg id="edges" aria-hidden="true"></svg><div id="cards"></div></div>
+  <div class="hint">Kéo bảng để sắp xếp, kéo nền để di chuyển, cuộn chuột để phóng to. Bấm một bảng để xem chi tiết.</div>
+  <div class="zoom">
+   <button id="zOut" aria-label="Thu nhỏ">−</button>
+   <button id="zIn" aria-label="Phóng to">+</button>
+   <button id="zFit">Vừa khung</button>
+   <button id="zReset">Xếp lại</button>
+  </div>
+ </div>
+ <aside id="panel" aria-live="polite"></aside>
+</main>
+<script>
+{
+const D = {"models":{"User":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"email","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false},{"n":"passwordHash","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"fullName","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"avatarUrl","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"isActive","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"lastLoginAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[],"uniques":[],"indexes":[["email"],["isActive"]]},"Role":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"code","t":"RoleCode","o":false,"pk":false,"u":true,"d":null,"e":true},{"n":"name","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[],"uniques":[],"indexes":[]},"Permission":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"code","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false},{"n":"name","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"module","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false}],"rels":[],"uniques":[],"indexes":[]},"UserRole":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"roleId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Role"},{"n":"assignedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"role","fk":"roleId","to":"Role","onDelete":"Cascade"}],"uniques":[["userId","roleId"]],"indexes":[["userId"],["roleId"]]},"RolePermission":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"roleId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Role"},{"n":"permissionId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Permission"}],"rels":[{"field":"role","fk":"roleId","to":"Role","onDelete":"Cascade"},{"field":"permission","fk":"permissionId","to":"Permission","onDelete":"Cascade"}],"uniques":[["roleId","permissionId"]],"indexes":[]},"Department":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"code","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false},{"n":"name","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[],"uniques":[],"indexes":[]},"EmployeeProfile":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"userId","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false,"fk":"User"},{"n":"employeeCode","t":"String","o":true,"pk":false,"u":true,"d":null,"e":false},{"n":"departmentId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"Department"},{"n":"jobTitle","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"managerId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"hireDate","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"employmentStatus","t":"EmploymentStatus","o":false,"pk":false,"u":false,"d":"ACTIVE","e":true},{"n":"phone","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"notes","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"department","fk":"departmentId","to":"Department","onDelete":"SetNull"},{"field":"manager","fk":"managerId","to":"User","onDelete":"SetNull"}],"uniques":[],"indexes":[["departmentId"],["managerId"],["employmentStatus"]]},"LearningProgram":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"slug","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"type","t":"ProgramType","o":false,"pk":false,"u":false,"d":"KNOWLEDGE","e":true},{"n":"isPublished","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"isArchived","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"sortOrder","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[],"uniques":[],"indexes":[["type","isPublished","isArchived"]]},"Course":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"programId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"LearningProgram"},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"slug","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"objectives","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"targetAudience","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"thumbnailUrl","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"category","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"estimatedMinutes","t":"Int","o":false,"pk":false,"u":false,"d":"60","e":false},{"n":"isMandatory","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"status","t":"CourseStatus","o":false,"pk":false,"u":false,"d":"DRAFT","e":true},{"n":"version","t":"Int","o":false,"pk":false,"u":false,"d":"1","e":false},{"n":"sortOrder","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"program","fk":"programId","to":"LearningProgram","onDelete":"Restrict"}],"uniques":[],"indexes":[["programId","status"],["category"]]},"CourseAssignment":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"courseId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Course"},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"assignedById","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"assignmentType","t":"AssignmentType","o":false,"pk":false,"u":false,"d":"MANDATORY","e":true},{"n":"startDate","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"deadline","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"status","t":"ProgressStatus","o":false,"pk":false,"u":false,"d":"NOT_STARTED","e":true},{"n":"progressPct","t":"Float","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"completedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"course","fk":"courseId","to":"Course","onDelete":"Cascade"},{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"assignedBy","fk":"assignedById","to":"User","onDelete":"SetNull"}],"uniques":[["courseId","userId"]],"indexes":[["userId","status"],["courseId","status"],["deadline"]]},"Module":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"courseId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Course"},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"objectives","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"orderIndex","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"isMandatory","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"requireLessonsBeforeQuiz","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"unlockNextOnPass","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"isArchived","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"course","fk":"courseId","to":"Course","onDelete":"Cascade"}],"uniques":[],"indexes":[["courseId","orderIndex"]]},"MediaAsset":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"originalName","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"storageBucket","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"storagePath","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"mimeType","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"sizeBytes","t":"Int","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"durationSeconds","t":"Int","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"uploadedById","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"uploadedBy","fk":"uploadedById","to":"User","onDelete":"SetNull"}],"uniques":[],"indexes":[["storagePath"]]},"Lesson":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"moduleId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Module"},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"type","t":"LessonType","o":false,"pk":false,"u":false,"d":null,"e":true},{"n":"mediaAssetId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"MediaAsset"},{"n":"attachmentAssetId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"MediaAsset"},{"n":"externalVideoUrl","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"estimatedMinutes","t":"Int","o":false,"pk":false,"u":false,"d":"15","e":false},{"n":"orderIndex","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"isMandatory","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"isPublished","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"allowDownload","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"isArchived","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"module","fk":"moduleId","to":"Module","onDelete":"Cascade"},{"field":"mediaAsset","fk":"mediaAssetId","to":"MediaAsset","onDelete":"SetNull"},{"field":"attachmentAsset","fk":"attachmentAssetId","to":"MediaAsset","onDelete":"SetNull"}],"uniques":[],"indexes":[["moduleId","orderIndex"]]},"LessonProgress":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"lessonId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Lesson"},{"n":"status","t":"ProgressStatus","o":false,"pk":false,"u":false,"d":"NOT_STARTED","e":true},{"n":"watchedSeconds","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"watchedPercent","t":"Float","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"lastPositionSeconds","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"pdfOpenedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"confirmedCompleted","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"startedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"completedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"lesson","fk":"lessonId","to":"Lesson","onDelete":"Cascade"}],"uniques":[["userId","lessonId"]],"indexes":[["userId","status"],["lessonId"]]},"Quiz":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"moduleId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"Module"},{"n":"programId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"LearningProgram"},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"passingScore","t":"Float","o":false,"pk":false,"u":false,"d":"80","e":false},{"n":"timeLimitMinutes","t":"Int","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"maxAttempts","t":"Int","o":false,"pk":false,"u":false,"d":"3","e":false},{"n":"shuffleQuestions","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"shuffleOptions","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"showAnswerPolicy","t":"ShowAnswerPolicy","o":false,"pk":false,"u":false,"d":"AFTER_SUBMIT","e":true},{"n":"isMandatory","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"isPublished","t":"Boolean","o":false,"pk":false,"u":false,"d":"true","e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"module","fk":"moduleId","to":"Module","onDelete":"Cascade"},{"field":"program","fk":"programId","to":"LearningProgram","onDelete":"Cascade"}],"uniques":[],"indexes":[["moduleId"],["programId"]]},"Question":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"quizId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"Quiz"},{"n":"category","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"type","t":"QuestionType","o":false,"pk":false,"u":false,"d":null,"e":true},{"n":"content","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"explanation","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"points","t":"Float","o":false,"pk":false,"u":false,"d":"1","e":false},{"n":"orderIndex","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"isBankItem","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"quiz","fk":"quizId","to":"Quiz","onDelete":"Cascade"}],"uniques":[],"indexes":[["quizId","orderIndex"],["isBankItem","category"]]},"AnswerOption":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"questionId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Question"},{"n":"content","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"isCorrect","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"orderIndex","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false}],"rels":[{"field":"question","fk":"questionId","to":"Question","onDelete":"Cascade"}],"uniques":[],"indexes":[["questionId"]]},"QuizAttempt":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"quizId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Quiz"},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"attemptNumber","t":"Int","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"status","t":"QuizAttemptStatus","o":false,"pk":false,"u":false,"d":"IN_PROGRESS","e":true},{"n":"score","t":"Float","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"maxScore","t":"Float","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"percentage","t":"Float","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"passed","t":"Boolean","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"startedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"submittedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"gradedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"gradedById","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"extraAttemptsGranted","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"questionOrderJson","t":"Json","o":true,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"quiz","fk":"quizId","to":"Quiz","onDelete":"Cascade"},{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"gradedBy","fk":"gradedById","to":"User","onDelete":"SetNull"}],"uniques":[["quizId","userId","attemptNumber"]],"indexes":[["userId","quizId"],["status"]]},"QuizAnswer":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"attemptId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"QuizAttempt"},{"n":"questionId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Question"},{"n":"selectedOptionIds","t":"String[]","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"essayText","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"isCorrect","t":"Boolean","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"pointsAwarded","t":"Float","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"graderComment","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"attempt","fk":"attemptId","to":"QuizAttempt","onDelete":"Cascade"},{"field":"question","fk":"questionId","to":"Question","onDelete":"Cascade"}],"uniques":[["attemptId","questionId"]],"indexes":[["attemptId"]]},"Assignment":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"moduleId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Module"},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"instructions","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"evaluationCriteria","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"dueDate","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"maxScore","t":"Float","o":false,"pk":false,"u":false,"d":"100","e":false},{"n":"isMandatory","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"allowedFileTypes","t":"String[]","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"module","fk":"moduleId","to":"Module","onDelete":"Cascade"}],"uniques":[],"indexes":[["moduleId"]]},"AssignmentSubmission":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"assignmentId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Assignment"},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"attemptNumber","t":"Int","o":false,"pk":false,"u":false,"d":"1","e":false},{"n":"notes","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"externalLink","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"mediaAssetId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"MediaAsset"},{"n":"status","t":"SubmissionStatus","o":false,"pk":false,"u":false,"d":"SUBMITTED","e":true},{"n":"submittedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"assignment","fk":"assignmentId","to":"Assignment","onDelete":"Cascade"},{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"mediaAsset","fk":"mediaAssetId","to":"MediaAsset","onDelete":"SetNull"}],"uniques":[["assignmentId","userId","attemptNumber"]],"indexes":[["userId","assignmentId"],["status"]]},"MentorReview":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"submissionId","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false,"fk":"AssignmentSubmission"},{"n":"reviewerId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"score","t":"Float","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"comment","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"decision","t":"SubmissionStatus","o":false,"pk":false,"u":false,"d":null,"e":true},{"n":"reviewedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"submission","fk":"submissionId","to":"AssignmentSubmission","onDelete":"Cascade"},{"field":"reviewer","fk":"reviewerId","to":"User","onDelete":"Restrict"}],"uniques":[],"indexes":[]},"KpiTemplate":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"courseId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"Course"},{"n":"stageName","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"metricName","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"targetValue","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"unit","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"sortOrder","t":"Int","o":false,"pk":false,"u":false,"d":"0","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"course","fk":"courseId","to":"Course","onDelete":"Cascade"}],"uniques":[],"indexes":[["courseId","sortOrder"]]},"KpiEvaluation":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"templateId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"KpiTemplate"},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"evaluatorId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"actualValue","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"isAchieved","t":"Boolean","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"note","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"evaluatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"template","fk":"templateId","to":"KpiTemplate","onDelete":"Cascade"},{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"evaluator","fk":"evaluatorId","to":"User","onDelete":"SetNull"}],"uniques":[["templateId","userId"]],"indexes":[["userId"]]},"TrainingSession":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"topic","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"objectives","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"targetAudience","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"trainerId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"sessionDate","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"startTime","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"endTime","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"format","t":"SessionFormat","o":false,"pk":false,"u":false,"d":"OFFLINE","e":true},{"n":"locationOrLink","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"capacity","t":"Int","o":false,"pk":false,"u":false,"d":"30","e":false},{"n":"requireApproval","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"registrationDeadline","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"status","t":"TrainingSessionStatus","o":false,"pk":false,"u":false,"d":"DRAFT","e":true},{"n":"preMaterialAssetId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"MediaAsset"},{"n":"postMaterialAssetId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"MediaAsset"},{"n":"postVideoUrl","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"trainer","fk":"trainerId","to":"User","onDelete":"SetNull"},{"field":"preMaterialAsset","fk":"preMaterialAssetId","to":"MediaAsset","onDelete":"SetNull"},{"field":"postMaterialAsset","fk":"postMaterialAssetId","to":"MediaAsset","onDelete":"SetNull"}],"uniques":[],"indexes":[["sessionDate","status"],["trainerId"]]},"TrainingRegistration":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"sessionId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"TrainingSession"},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"status","t":"RegistrationStatus","o":false,"pk":false,"u":false,"d":"CONFIRMED","e":true},{"n":"registeredAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false},{"n":"approvedById","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"approvedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"cancelledAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"cancelReason","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false}],"rels":[{"field":"session","fk":"sessionId","to":"TrainingSession","onDelete":"Cascade"},{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"approvedBy","fk":"approvedById","to":"User","onDelete":"SetNull"}],"uniques":[["sessionId","userId"]],"indexes":[["userId","status"],["sessionId","status"]]},"Attendance":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"sessionId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"TrainingSession"},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"status","t":"AttendanceStatus","o":false,"pk":false,"u":false,"d":null,"e":true},{"n":"note","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"recordedById","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"recordedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"session","fk":"sessionId","to":"TrainingSession","onDelete":"Cascade"},{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"},{"field":"recordedBy","fk":"recordedById","to":"User","onDelete":"SetNull"}],"uniques":[["sessionId","userId"]],"indexes":[["sessionId"]]},"Notification":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"type","t":"NotificationType","o":false,"pk":false,"u":false,"d":null,"e":true},{"n":"title","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"message","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"linkUrl","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"isRead","t":"Boolean","o":false,"pk":false,"u":false,"d":"false","e":false},{"n":"readAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"}],"uniques":[],"indexes":[["userId","isRead","createdAt"]]},"ActivityLog":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"actorId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"action","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"entityType","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"entityId","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"metadata","t":"Json","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"ipAddress","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"actor","fk":"actorId","to":"User","onDelete":"SetNull"}],"uniques":[],"indexes":[["entityType","entityId"],["actorId","createdAt"]]},"RefreshToken":{"fields":[{"n":"id","t":"String","o":false,"pk":true,"u":false,"d":"cuid()","e":false},{"n":"tokenHash","t":"String","o":false,"pk":false,"u":true,"d":null,"e":false},{"n":"userId","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false,"fk":"User"},{"n":"userAgent","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"ipAddress","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"expiresAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"revokedAt","t":"DateTime","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"createdAt","t":"DateTime","o":false,"pk":false,"u":false,"d":"now()","e":false}],"rels":[{"field":"user","fk":"userId","to":"User","onDelete":"Cascade"}],"uniques":[],"indexes":[["userId"],["expiresAt"]]},"SystemSetting":{"fields":[{"n":"key","t":"String","o":false,"pk":true,"u":false,"d":null,"e":false},{"n":"value","t":"String","o":false,"pk":false,"u":false,"d":null,"e":false},{"n":"description","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"updatedById","t":"String","o":true,"pk":false,"u":false,"d":null,"e":false},{"n":"updatedAt","t":"DateTime","o":false,"pk":false,"u":false,"d":null,"e":false}],"rels":[],"uniques":[],"indexes":[]}},"enums":{"RoleCode":["ADMIN","HR_ADMIN","MENTOR","LEARNER"],"EmploymentStatus":["ACTIVE","PROBATION","INTERN","INACTIVE"],"ProgramType":["ONBOARDING","KNOWLEDGE"],"CourseStatus":["DRAFT","PUBLISHED","ARCHIVED"],"AssignmentType":["MANDATORY","OPTIONAL"],"ProgressStatus":["NOT_STARTED","IN_PROGRESS","COMPLETED","OVERDUE"],"LessonType":["VIDEO","PDF"],"QuestionType":["SINGLE_CHOICE","MULTIPLE_CHOICE","TRUE_FALSE","ESSAY"],"ShowAnswerPolicy":["AFTER_SUBMIT","AFTER_MAX_ATTEMPTS","NEVER"],"QuizAttemptStatus":["IN_PROGRESS","SUBMITTED","PENDING_REVIEW","GRADED"],"SubmissionStatus":["SUBMITTED","UNDER_REVIEW","PASSED","NEEDS_REVISION"],"SessionFormat":["ONLINE","OFFLINE"],"TrainingSessionStatus":["DRAFT","OPEN","FULL","COMPLETED","CANCELLED"],"RegistrationStatus":["PENDING","CONFIRMED","WAITLISTED","CANCELLED","REJECTED"],"AttendanceStatus":["PRESENT","ABSENT"],"NotificationType":["COURSE_ASSIGNED","DEADLINE_UPCOMING","DEADLINE_OVERDUE","QUIZ_RESULT","ASSIGNMENT_REVIEWED","SESSION_OPENED","SESSION_REGISTERED","SESSION_UPDATED","SESSION_CANCELLED","SYSTEM"]}};
+const M = D.models, EN = D.enums;
+const DOMS = {
+ id:{n:'Danh tính & tổ chức',c:'--d1',t:['User','Role','Permission','UserRole','RolePermission','Department','EmployeeProfile','RefreshToken']},
+ cur:{n:'Nội dung học & tiến độ',c:'--d2',t:['LearningProgram','Course','Module','Lesson','MediaAsset','CourseAssignment','LessonProgress']},
+ asm:{n:'Đánh giá',c:'--d3',t:['Quiz','Question','AnswerOption','QuizAttempt','QuizAnswer','Assignment','AssignmentSubmission','MentorReview','KpiTemplate','KpiEvaluation']},
+ trn:{n:'Lớp training',c:'--d4',t:['TrainingSession','TrainingRegistration','Attendance']},
+ sys:{n:'Hệ thống',c:'--d5',t:['Notification','ActivityLog','SystemSetting']}
+};
+const DESC = {
+ User:'Tài khoản đăng nhập, là gốc của phần lớn quan hệ.',
+ Role:'Bốn vai trò: ADMIN, HR_ADMIN, MENTOR, LEARNER.',
+ Permission:'Quyền chi tiết. Có trong seed nhưng không được kiểm tra ở đâu.',
+ UserRole:'Bảng nối User và Role (nhiều-nhiều).',
+ RolePermission:'Bảng nối Role và Permission, hiện chưa dùng khi phân quyền.',
+ Department:'Phòng ban.',
+ EmployeeProfile:'Hồ sơ nhân viên, 1-1 với User. managerId xác định mentor phụ trách.',
+ RefreshToken:'Refresh token đã cấp (lưu hash), bị thu hồi khi đăng xuất hoặc đổi mật khẩu.',
+ LearningProgram:'Chương trình học ONBOARDING hoặc KNOWLEDGE.',
+ Course:'Khóa học. Xóa nghĩa là chuyển status sang ARCHIVED.',
+ Module:'Chặng trong khóa học, xóa mềm bằng isArchived.',
+ Lesson:'Bài học VIDEO hoặc PDF, xóa mềm bằng isArchived.',
+ MediaAsset:'File đã upload, lưu trên Supabase Storage hoặc backend/storage.',
+ CourseAssignment:'Giao khóa học cho nhân viên. progressPct và status chỉ do ProgressService ghi.',
+ LessonProgress:'Tiến độ xem video hoặc đọc PDF của từng học viên.',
+ Quiz:'Bài kiểm tra gắn với module, hoặc với cả chương trình.',
+ Question:'Câu hỏi. isBankItem đánh dấu câu thuộc ngân hàng câu hỏi.',
+ AnswerOption:'Phương án trả lời. isCorrect không trả về cho học viên.',
+ QuizAttempt:'Một lượt làm bài, lưu thứ tự đã xáo trong questionOrderJson.',
+ QuizAnswer:'Câu trả lời cho từng câu trong một lượt.',
+ Assignment:'Bài thực hành trong module (khác CourseAssignment).',
+ AssignmentSubmission:'Bài nộp của học viên, đánh số theo lần nộp.',
+ MentorReview:'Kết quả chấm của mentor, 1-1 với bài nộp.',
+ KpiTemplate:'Chỉ tiêu KPI theo khóa học (Headhunter).',
+ KpiEvaluation:'Kết quả đánh giá KPI của học viên theo từng chỉ tiêu.',
+ TrainingSession:'Lớp training trực tiếp. startTime/endTime là chuỗi "HH:mm".',
+ TrainingRegistration:'Đăng ký lớp, khóa chỗ bằng SELECT … FOR UPDATE.',
+ Attendance:'Điểm danh học viên theo lớp.',
+ Notification:'Thông báo trong ứng dụng.',
+ ActivityLog:'Nhật ký audit của các thao tác ghi.',
+ SystemSetting:'Cấu hình ngưỡng nghiệp vụ dạng key/value.'
+};
+const COLS = [
+ ['Role','Permission','RolePermission','UserRole'],
+ ['User','RefreshToken','EmployeeProfile','Department'],
+ ['Notification','ActivityLog','SystemSetting'],
+ ['LearningProgram','Course','CourseAssignment','KpiTemplate','KpiEvaluation'],
+ ['Module','Lesson','MediaAsset','LessonProgress'],
+ ['Quiz','Question','AnswerOption','QuizAttempt','QuizAnswer'],
+ ['Assignment','AssignmentSubmission','MentorReview'],
+ ['TrainingSession','TrainingRegistration','Attendance']
+];
+const W = 250, HH = 32, RH = 22, PB = 6, KEY = 'lh-erd-v1';
+const domOf = {};
+for (const [k, d] of Object.entries(DOMS)) for (const t of d.t) domOf[t] = k;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+
+// incoming relations per table
+const inc = {};
+for (const [n, m] of Object.entries(M)) for (const r of m.rels) (inc[r.to] ||= []).push({from: n, ...r});
+const isOne = (n, fk) => M[n].fields.some(f => f.n === fk && f.u) || M[n].uniques.some(u => u.length === 1 && u[0] === fk);
+
+let st = {pos: {}, notes: {}, mode: 'full', showUser: false, off: []};
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+let sel = null, q = '', view = {x: 20, y: 20, k: .6};
+
+const rows = n => st.mode === 'full' ? M[n].fields : M[n].fields.filter(f => f.pk || f.fk || f.u);
+const hOf = n => HH + rows(n).length * RH + PB;
+const vis = n => !st.off.includes(domOf[n]);
+
+function layout(force) {
+ COLS.forEach((col, i) => {
+  let y = 40;
+  for (const n of col) {
+   if (force || !st.pos[n]) st.pos[n] = {x: 40 + i * 340, y};
+   y += hOf(n) + 40;
+  }
+ });
+}
+
+const vp = $('vp'), world = $('world'), cardsEl = $('cards'), svg = $('edges'), panel = $('panel');
+
+function renderCards() {
+ cardsEl.innerHTML = Object.keys(M).map(n => {
+  const d = domOf[n];
+  const li = rows(n).map(f => {
+   const cls = f.pk ? 'pk' : f.fk ? 'fk' : '';
+   const k = f.pk ? 'PK' : f.fk ? 'FK' : f.u ? 'UQ' : '';
+   const ty = f.fk ? '→ ' + f.fk : f.t + (f.o ? '?' : '');
+   return `<li class="${cls}" data-f="${esc(f.n)}"><span class="k">${k}</span><span>${esc(f.n)}</span><em>${esc(ty)}</em></li>`;
+  }).join('');
+  return `<div class="t" data-id="${n}" data-d="${d}" style="--c:var(${DOMS[d].c})"><h4>${n}${st.notes[n] ? '<b title="Có ghi chú"></b>' : ''}<small>${M[n].fields.length} cột</small></h4><ul>${li}</ul></div>`;
+ }).join('');
+ place();
+}
+function place() {
+ for (const el of cardsEl.children) {
+  const p = st.pos[el.dataset.id];
+  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+ }
+}
+
+function drawEdges() {
+ const rel = new Set();
+ let out = '';
+ for (const [c, m] of Object.entries(M)) {
+  if (!vis(c)) continue;
+  for (const r of m.rels) {
+   if (!vis(r.to)) continue;
+   const touch = sel && (sel === c || sel === r.to);
+   if (r.to === 'User' && !st.showUser && !touch) continue;
+   const rs = rows(c), ri = rs.findIndex(f => f.n === r.fk);
+   const fkF = M[c].fields.find(f => f.n === r.fk);
+   const pc = st.pos[c], pp = st.pos[r.to];
+   const y1 = pc.y + HH + ri * RH + RH / 2, y2 = pp.y + HH + RH / 2;
+   const cc = pc.x + W / 2, pcx = pp.x + W / 2;
+   let x1, x2, s1, s2, k;
+   if (Math.abs(cc - pcx) < W * .7) { x1 = pc.x; x2 = pp.x; s1 = s2 = -1; k = 50 + Math.abs(y2 - y1) * .12; }
+   else if (cc < pcx) { x1 = pc.x + W; s1 = 1; x2 = pp.x; s2 = -1; k = Math.max(50, Math.abs(x2 - x1) / 2); }
+   else { x1 = pc.x; s1 = -1; x2 = pp.x + W; s2 = 1; k = Math.max(50, Math.abs(x2 - x1) / 2); }
+   const one = isOne(c, r.fk);
+   const end1 = one
+    ? `<line x1="${x1 + s1 * 9}" y1="${y1 - 6}" x2="${x1 + s1 * 9}" y2="${y1 + 6}"/>`
+    : `<path d="M${x1 + s1 * 13} ${y1}L${x1} ${y1 - 6}M${x1 + s1 * 13} ${y1}L${x1} ${y1 + 6}"/>`;
+   const end2 = `<line x1="${x2 + s2 * 8}" y1="${y2 - 6}" x2="${x2 + s2 * 8}" y2="${y2 + 6}"/><line x1="${x2 + s2 * 12}" y1="${y2 - 6}" x2="${x2 + s2 * 12}" y2="${y2 + 6}"/>`;
+   const cls = [fkF && fkF.o ? 'opt' : '', touch ? 'hi' : sel ? 'dim' : ''].join(' ');
+   let lab = '';
+   if (touch) {
+    rel.add(c === sel ? r.to : c);
+    const mx = (x1 + 3 * (x1 + s1 * k) + 3 * (x2 + s2 * k) + x2) / 8, my = (y1 + y2) / 2;
+    lab = `<text x="${mx}" y="${my - 6}" text-anchor="middle">${esc(r.fk)} · ${esc(r.onDelete)}</text>`;
+   }
+   out += `<g class="${cls}"><path class="l" d="M${x1} ${y1}C${x1 + s1 * k} ${y1} ${x2 + s2 * k} ${y2} ${x2} ${y2}"/>${end1}${end2}${lab}</g>`;
+  }
+ }
+ // highlighted groups last so they sit on top
+ svg.innerHTML = out.replace(/<g class="[^"]*hi[^"]*">[\s\S]*?<\/g>/g, '') + (out.match(/<g class="[^"]*hi[^"]*">[\s\S]*?<\/g>/g) || []).join('');
+ const ql = q.toLowerCase();
+ for (const el of cardsEl.children) {
+  const n = el.dataset.id;
+  el.classList.toggle('off', !vis(n));
+  el.classList.toggle('sel', sel === n);
+  el.classList.toggle('rel', rel.has(n));
+  let hit = !ql || n.toLowerCase().includes(ql);
+  for (const li of el.querySelectorAll('li')) {
+   const h = !!ql && li.dataset.f.toLowerCase().includes(ql);
+   li.classList.toggle('hit', h); if (h) hit = true;
+  }
+  el.classList.toggle('dim', sel ? !(sel === n || rel.has(n)) : !hit);
+ }
+}
+
+const apply = () => { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; };
+function zoomAt(k2, px, py) {
+ k2 = Math.min(1.8, Math.max(.2, k2));
+ view.x = px - (px - view.x) * (k2 / view.k); view.y = py - (py - view.y) * (k2 / view.k); view.k = k2; apply();
+}
+function fit(names) {
+ names = (names || Object.keys(M)).filter(vis);
+ if (!names.length) return;
+ let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+ for (const n of names) { const p = st.pos[n]; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + W); y1 = Math.max(y1, p.y + hOf(n)); }
+ const w = vp.clientWidth, h = vp.clientHeight;
+ view.k = Math.min(1.1, Math.max(.2, Math.min((w - 40) / (x1 - x0), (h - 70) / (y1 - y0))));
+ view.x = (w - (x1 - x0) * view.k) / 2 - x0 * view.k;
+ view.y = (h - 30 - (y1 - y0) * view.k) / 2 - y0 * view.k;
+ apply();
+}
+
+function chips() {
+ $('chips').innerHTML = Object.entries(DOMS).map(([k, d]) =>
+  `<button class="chip" data-k="${k}" style="--c:var(${d.c})" aria-pressed="${!st.off.includes(k)}"><i></i>${d.n} · ${d.t.length}</button>`).join('');
+}
+
+function relRow(name, fk, od, dir) {
+ return `<div class="rl"><code>${esc(fk)}</code> ${dir} <button class="go" data-go="${name}">${name}</button><span class="od ${esc(od)}" title="onDelete">${esc(od)}</span></div>`;
+}
+
+function renderPanel() {
+ if (!sel) {
+  const noted = Object.keys(st.notes).filter(n => st.notes[n]);
+  const userIn = (inc.User || []).length;
+  panel.innerHTML = `
+   <h2>Tổng quan schema</h2>
+   <p>Bấm vào một bảng để xem cột, khóa ngoại, hành vi khi xóa và ghi lại điều chỉnh bạn muốn. Vị trí bảng và ghi chú được lưu trong trình duyệt này.</p>
+   <h3>Cách đọc nét nối</h3>
+   <div class="leg">
+    <svg viewBox="0 0 44 16"><path d="M0 8H44M13 8L0 2M13 8L0 14"/><line x1="36" y1="2" x2="36" y2="14"/><line x1="40" y1="2" x2="40" y2="14"/></svg><span>Nhiều bản ghi (chạc ba) trỏ về đúng một bản ghi cha (hai vạch)</span>
+    <svg viewBox="0 0 44 16"><path d="M0 8H44"/><line x1="9" y1="2" x2="9" y2="14"/><line x1="36" y1="2" x2="36" y2="14"/><line x1="40" y1="2" x2="40" y2="14"/></svg><span>Quan hệ 1-1: khóa ngoại có <code>@unique</code></span>
+    <svg viewBox="0 0 44 16"><path d="M0 8H44" stroke-dasharray="5 4"/></svg><span>Nét đứt: khóa ngoại có thể null</span>
+   </div>
+   <p class="ok">${userIn} khóa ngoại trỏ về <b>User</b>; mặc định ẩn để sơ đồ đỡ rối. Bật “Hiện quan hệ tới User” hoặc chọn một bảng để thấy chúng.</p>
+   <h3>Điểm nên xem khi điều chỉnh</h3>
+   <ol class="issues">
+    <li><button class="go" data-go="Permission">Permission</button> và <button class="go" data-go="RolePermission">RolePermission</button> có dữ liệu seed nhưng phân quyền thực tế chỉ dựa vào vai trò.</li>
+    <li><button class="go" data-go="SystemSetting">SystemSetting</button><code>.updatedById</code> không có khóa ngoại tới User.</li>
+    <li><button class="go" data-go="Quiz">Quiz</button> có cả <code>moduleId</code> và <code>programId</code> đều nullable; schema không bắt buộc phải có ít nhất một.</li>
+    <li>Hai quan hệ <span class="od Restrict">Restrict</span>: không xóa được LearningProgram còn khóa học, và không xóa được User đã chấm bài (<button class="go" data-go="MentorReview">MentorReview</button>).</li>
+    <li><button class="go" data-go="Question">Question</button><code>.quizId</code> nullable: câu hỏi ngân hàng tồn tại độc lập với quiz.</li>
+   </ol>
+   <h3>Ghi chú điều chỉnh (${noted.length})</h3>
+   ${noted.length ? noted.map(n => `<div class="rl"><button class="go" data-go="${n}">${n}</button><span class="ev">${esc(st.notes[n].slice(0, 60))}${st.notes[n].length > 60 ? '…' : ''}</span></div>`).join('') : '<p class="ok">Chưa có ghi chú. Chọn một bảng và gõ điều chỉnh muốn làm.</p>'}
+   <div class="row"><button class="btn" id="copyAll">Copy tất cả ghi chú</button><span class="ok" id="copyMsg"></span></div>
+   <textarea id="copyBox" readonly aria-label="Ghi chú để copy"></textarea>`;
+  return;
+ }
+ const m = M[sel], d = DOMS[domOf[sel]];
+ const enumsUsed = [...new Set(m.fields.filter(f => f.e).map(f => f.t))];
+ const tr = m.fields.map(f => {
+  const tags = [f.pk && '<span class="tag pk">PK</span>', f.fk && '<span class="tag fk">FK</span>', f.u && '<span class="tag">UNIQUE</span>', f.o && '<span class="tag">null</span>', f.d !== null && `<span class="tag">= ${esc(f.d)}</span>`].filter(Boolean).join('');
+  return `<tr><td>${esc(f.n)}</td><td class="ty">${esc(f.fk ? f.t + ' → ' + f.fk : f.t)}</td><td>${tags}</td></tr>`;
+ }).join('');
+ const outR = m.rels.map(r => relRow(r.to, r.fk, r.onDelete, '→')).join('') || '<p class="ok">Không có.</p>';
+ const inR = (inc[sel] || []).map(r => relRow(r.from, r.from + '.' + r.fk, r.onDelete, '←')).join('') || '<p class="ok">Không có.</p>';
+ const idx = [...m.uniques.map(u => 'UNIQUE (' + u.join(', ') + ')'), ...m.indexes.map(u => 'INDEX (' + u.join(', ') + ')')];
+ panel.innerHTML = `
+  <div class="row" style="margin:0 0 8px"><button class="btn" id="back">← Tổng quan</button><button class="btn" id="center">Đưa vào giữa</button></div>
+  <h2>${sel}</h2>
+  <p class="dom" style="--c:var(${d.c})"><i></i>${d.n}</p>
+  <p>${esc(DESC[sel] || '')}</p>
+  <h3>Cột (${m.fields.length})</h3>
+  <table><tbody>${tr}</tbody></table>
+  ${enumsUsed.map(e => `<p class="ev"><b>${e}</b>: ${EN[e].map(esc).join(' · ')}</p>`).join('')}
+  <h3>Khóa ngoại (${m.rels.length})</h3>${outR}
+  <h3>Được tham chiếu bởi (${(inc[sel] || []).length})</h3>${inR}
+  <h3>Unique và index</h3>${idx.length ? idx.map(s => `<p class="ev">${esc(s)}</p>`).join('') : '<p class="ok">Không có.</p>'}
+  <h3><label for="note">Ghi chú điều chỉnh</label></h3>
+  <textarea id="note" placeholder="Ví dụ: thêm cột ..., đổi onDelete thành SetNull, tách bảng ...">${esc(st.notes[sel] || '')}</textarea>
+  <p class="ok">Tự lưu khi gõ. Dùng “Copy tất cả ghi chú” ở trang tổng quan để gửi lại cho Claude.</p>`;
+}
+
+function select(n, center) {
+ sel = n || null;
+ drawEdges(); renderPanel();
+ if (n && center) {
+  const p = st.pos[n];
+  view.x = vp.clientWidth / 2 - (p.x + W / 2) * view.k;
+  view.y = vp.clientHeight / 2 - (p.y + Math.min(hOf(n), 300) / 2) * view.k;
+  apply();
+ }
+}
+
+// pointer: drag card, pan background, click select
+let drag = null;
+vp.addEventListener('pointerdown', e => {
+ if (e.button !== 0 || e.target.closest('button')) return;
+ const card = e.target.closest('.t');
+ const id = card && card.dataset.id;
+ drag = {id, sx: e.clientX, sy: e.clientY, ox: id ? st.pos[id].x : view.x, oy: id ? st.pos[id].y : view.y, moved: false, el: card};
+ vp.setPointerCapture(e.pointerId);
+});
+vp.addEventListener('pointermove', e => {
+ if (!drag) return;
+ const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+ if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+ drag.moved = true;
+ if (drag.id) {
+  st.pos[drag.id] = {x: Math.round(drag.ox + dx / view.k), y: Math.round(drag.oy + dy / view.k)};
+  drag.el.style.left = st.pos[drag.id].x + 'px'; drag.el.style.top = st.pos[drag.id].y + 'px';
+  drawEdges();
+ } else { vp.classList.add('pan'); view.x = drag.ox + dx; view.y = drag.oy + dy; apply(); }
+});
+const end = () => {
+ if (!drag) return;
+ vp.classList.remove('pan');
+ if (!drag.moved) select(drag.id === sel ? null : drag.id);
+ else if (drag.id) save();
+ drag = null;
+};
+vp.addEventListener('pointerup', end);
+vp.addEventListener('pointercancel', end);
+vp.addEventListener('wheel', e => {
+ e.preventDefault();
+ const r = vp.getBoundingClientRect();
+ zoomAt(view.k * Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top);
+}, {passive: false});
+const mid = () => [vp.clientWidth / 2, vp.clientHeight / 2];
+$('zIn').onclick = () => zoomAt(view.k * 1.25, ...mid());
+$('zOut').onclick = () => zoomAt(view.k / 1.25, ...mid());
+$('zFit').onclick = () => fit();
+$('zReset').onclick = () => { layout(true); save(); place(); drawEdges(); fit(); };
+
+$('q').addEventListener('input', e => { q = e.target.value.trim(); if (q && sel) { sel = null; renderPanel(); } drawEdges(); });
+$('q').addEventListener('keydown', e => {
+ if (e.key !== 'Enter' || !q) return;
+ const ql = q.toLowerCase();
+ const hit = Object.keys(M).filter(vis).find(n => n.toLowerCase().includes(ql)) || Object.keys(M).filter(vis).find(n => M[n].fields.some(f => f.n.toLowerCase().includes(ql)));
+ if (hit) select(hit, true);
+});
+const setMode = m => {
+ st.mode = m; save();
+ $('mFull').setAttribute('aria-pressed', m === 'full'); $('mKey').setAttribute('aria-pressed', m === 'key');
+ renderCards(); drawEdges();
+};
+$('mFull').onclick = () => setMode('full');
+$('mKey').onclick = () => setMode('key');
+$('showUser').checked = st.showUser;
+$('showUser').onchange = e => { st.showUser = e.target.checked; save(); drawEdges(); renderPanel(); };
+$('chips').addEventListener('click', e => {
+ const b = e.target.closest('.chip'); if (!b) return;
+ const k = b.dataset.k;
+ st.off = st.off.includes(k) ? st.off.filter(x => x !== k) : [...st.off, k];
+ if (sel && !vis(sel)) sel = null;
+ save(); chips(); drawEdges(); renderPanel();
+});
+panel.addEventListener('click', e => {
+ const g = e.target.closest('[data-go]');
+ if (g) {
+  const n = g.dataset.go;
+  if (!vis(n)) { st.off = st.off.filter(x => x !== domOf[n]); save(); chips(); }
+  return select(n, true);
+ }
+ if (e.target.id === 'back') return select(null);
+ if (e.target.id === 'center') return select(sel, true);
+ if (e.target.id === 'copyAll') {
+  const noted = Object.keys(st.notes).filter(n => st.notes[n]);
+  const txt = noted.length ? '## Điều chỉnh ERD (schema.prisma)\n\n' + noted.map(n => `### ${n}\n${st.notes[n].trim()}`).join('\n\n') + '\n' : '';
+  const msg = $('copyMsg');
+  if (!txt) { msg.textContent = 'Chưa có ghi chú nào.'; return; }
+  const box = $('copyBox');
+  navigator.clipboard.writeText(txt).then(() => { msg.textContent = 'Đã copy ' + noted.length + ' ghi chú.'; },
+   () => { box.style.display = 'block'; box.value = txt; box.select(); msg.textContent = 'Không copy tự động được, hãy chọn nội dung bên dưới.'; });
+ }
+});
+panel.addEventListener('input', e => {
+ if (e.target.id !== 'note' || !sel) return;
+ const had = !!st.notes[sel];
+ st.notes[sel] = e.target.value; if (!e.target.value.trim()) delete st.notes[sel];
+ save();
+ if (had !== !!st.notes[sel]) { const s = sel; renderCards(); drawEdges(); sel = s; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel && document.activeElement.id !== 'note') select(null); });
+
+layout(false);
+$('mFull').setAttribute('aria-pressed', st.mode === 'full'); $('mKey').setAttribute('aria-pressed', st.mode === 'key');
+chips(); renderCards(); drawEdges(); renderPanel();
+const ro = new ResizeObserver(() => { if (!ro.done) { ro.done = true; fit(); } });
+ro.observe(vp);
+}
+</script>
+</body>
+</html>
